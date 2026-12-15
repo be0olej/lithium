@@ -71,10 +71,26 @@
       "end"
     ]
   },
-  "Async function": {
+  "Anonymous fn": {
+    "prefix": "fnexpr",
+    "body": [
+      "fn(${1:x: number}) -> ${2:number}",
+      "\treturn ${3:x}",
+      "end"
+    ]
+  },
+  "Table fn": {
+    "prefix": "tablefn",
+    "body": [
+      "fn ${1:Math}.${2:double}(${3:x: number}) -> ${4:number}",
+      "\treturn ${5:x * 2}",
+      "end"
+    ]
+  },
+  "Async fn": {
     "prefix": "asyncfn",
     "body": [
-      "async function ${1:load}(${2:id: number}): ${3:number}",
+      "async fn ${1:load}(${2:id: number}) -> ${3:number}",
       "\treturn ${4:id}",
       "end"
     ]

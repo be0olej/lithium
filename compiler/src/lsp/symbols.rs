@@ -91,6 +91,15 @@ fn visible<'a>(text: &'a str, end: usize, receiver: Option<&str>) -> Symbols<'a>
     let word = |i: usize| tokens.get(i).map_or("", |t| t.1);
     let ident = |i| word(i).starts_with(|c: char| c == '_' || c.is_ascii_alphabetic());
     let binding = |i: usize, kind| {
+        let kind = if (word(i + 1) == "=" && matches!(word(i + 2), "fn" | "function"))
+            || (word(i + 1) == ":"
+                && word(i + 2) == "="
+                && matches!(word(i + 3), "fn" | "function"))
+        {
+            3
+        } else {
+            kind
+        };
         let ty = match (word(i + 1), word(i + 2), word(i + 3)) {
             (":", "=", "new") => Some(word(i + 4)),
             (":", "=", _) => None,
@@ -109,7 +118,7 @@ fn visible<'a>(text: &'a str, end: usize, receiver: Option<&str>) -> Symbols<'a>
         )
     };
     let mut scopes = vec![Symbols::new()];
-    let mut fields = BTreeMap::new();
+    let mut fields: BTreeMap<&str, Symbols<'_>> = BTreeMap::new();
     for (i, &(at, w)) in tokens.iter().enumerate() {
         if at > end {
             break;
@@ -121,13 +130,29 @@ fn visible<'a>(text: &'a str, end: usize, receiver: Option<&str>) -> Symbols<'a>
         let nested = scopes.len() > 1;
         let current = scopes.last_mut().unwrap();
         match w {
-            "function" | "fn" if ident(i + 1) || word(i + 1) == "(" => {
-                if ident(i + 1) {
-                    current.extend([binding(i + 1, 3)]);
-                }
+            "function" | "fn" if ident(i + 1) || matches!(word(i + 1), "(" | "<") => {
                 let mut params = Symbols::new();
                 let mut j = i + 1;
-                while ident(j) || matches!(word(j), "." | ":") {
+                if ident(j) {
+                    while matches!(word(j + 1), "." | ":") && ident(j + 2) {
+                        j += 2;
+                    }
+                    if j == i + 1 {
+                        current.extend([binding(j, 3)]);
+                    } else {
+                        let owner = word(j - 2);
+                        fields.entry(owner).or_default().extend([binding(j, 2)]);
+                        if word(j - 1) == ":" {
+                            params.insert(
+                                "self",
+                                Symbol {
+                                    offset: tokens[j - 2].0,
+                                    kind: 6,
+                                    ty: Some(owner),
+                                },
+                            );
+                        }
+                    }
                     j += 1;
                 }
                 j = lithium::after_generics(&tokens, j).unwrap_or(j);
@@ -182,7 +207,7 @@ fn visible<'a>(text: &'a str, end: usize, receiver: Option<&str>) -> Symbols<'a>
                 }
                 fields.insert(word(i + 1), members);
             }
-            "local" | "let" | "const" if word(i + 1) != "function" => {
+            "local" | "let" | "const" if !matches!(word(i + 1), "function" | "fn") => {
                 let mutable = w == "let" && word(i + 1) == "mut" && ident(i + 2);
                 let mut j = i + 1 + usize::from(mutable);
                 while ident(j) {
@@ -240,8 +265,12 @@ pub(super) fn query(
     let info = method.ends_with("hover");
     let mut results = BTreeMap::new();
     let mut receiver = None;
-    for sep in ["?.", "->", "=>", "."] {
+    for sep in ["?.", "->", "=>", ".", ":"] {
         if let Some(base) = before.strip_suffix(sep) {
+            if sep == ":" {
+                receiver = Some(&base[base.trim_end_matches(segment).len()..]);
+                break;
+            }
             let Some(chain) = CHAIN.captures(base) else {
                 receiver = Some(&base[base.trim_end_matches(segment).len()..]);
                 break;
@@ -289,7 +318,7 @@ pub(super) fn query(
         return Some(V::Array(results.into_values().collect()));
     }
     if complete {
-        for word in "const local new import export pub function fn type async await try struct trait interface impl extension if let mut satisfies then else end return".split_whitespace() {
+        for word in "const local new import export pub fn type async await try struct trait interface impl extension if let mut satisfies then else end return".split_whitespace() {
             results.entry(word).or_insert_with(|| json!({"label":word,"kind":14}));
         }
         Some(V::Array(results.into_values().collect()))

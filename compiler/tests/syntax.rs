@@ -76,3 +76,16 @@ fn inventory_example() {
     compile("interface Box<T> { value: T }\nlet response = { value = 1 } satisfies Box<number>")
         .unwrap();
 }
+
+#[test]
+fn anonymous_async_fn() {
+    let code = compile(
+        "let double = async fn(n: number) -> number return n * 2 end\nreturn await double(4)",
+    )
+    .unwrap();
+    let lua = mlua::Lua::new();
+    lua.load("task = {spawn = function(f) f() end}")
+        .exec()
+        .unwrap();
+    assert_eq!(lua.load(code).eval::<i64>().unwrap(), 8);
+}

@@ -6,3 +6,7 @@ dist/
 out/
 *.vsix
 sourcemap.json
+/Packages/
+/ServerPackages/
+/roblox_packages/
+/roblox_server_packages/

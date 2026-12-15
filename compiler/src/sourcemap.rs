@@ -44,7 +44,8 @@ impl Node {
         }
         if !node.file_paths.is_empty() {
             return Err(Error::other(format!(
-                "duplicate instance {}",
+                "duplicate instance for {} and {}",
+                node.file_paths[0],
                 path.display()
             )));
         }
@@ -76,8 +77,8 @@ pub fn generate<'a>(
         let relative = file.strip_prefix(source).map_err(Error::other)?;
         if relative.parent() == Some(Path::new(""))
             && matches!(
-                relative.to_str(),
-                Some("init.lithlu" | "init.server.lithlu" | "init.client.lithlu")
+                relative.file_stem().and_then(|s| s.to_str()),
+                Some("init" | "init.server" | "init.client")
             )
         {
             return Err(Error::other(

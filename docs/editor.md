@@ -2,6 +2,12 @@
 
 The local extension highlights `.lithlu` files, provides snippets, and runs Lithium from the editor. The Rust language server checks unsaved text and provides completion, hover and navigation.
 
+The **extension** supplies syntax highlighting, snippets and editor commands. The **language server** is part of the Rust compiler. It reads unsaved text and answers editor requests such as “where is this name defined?”
+
+## Install a release
+
+Install the [compiler](/) first. Download the VSIX file from [GitHub Releases](https://github.com/be0olej/lithium/releases). In the VS Code Command Palette, choose **Extensions: Install from VSIX…** and select that file. Open a trusted workspace with a `lithium.toml` file. After compiler updates, reload the window.
+
 ## Install from source
 
 With Node.js 22 or newer, run these commands from the repository root.
@@ -50,7 +56,7 @@ let count = increase(item, 3)
 
 Try completing `Inventory.` or pressing F12 on `increase`. Named imports, aliases and namespace members resolve to exports in relative workspace files and folder init modules. Open module buffers take precedence over saved contents.
 
-Lookup uses lexical scopes and single-line imports. Complex shadowing, package aliases, inferred return types and Roblox API members can be unresolved. Diagnostics may refer to generated lines. Use a Luau analyzer for full static type checking.
+Lookup uses lexical scopes and single-line imports. F12 also follows [package aliases](/packages) with local paths and opens Luau wrapper files. Complex shadowing, inferred return types and Roblox API members can be unresolved. Diagnostics may refer to generated lines. Use a Luau analyzer for full static type checking.
 
 For CLI-only checks, disable `lithium.languageServer` and reload the window. In that mode `lithium.checkOnSave` controls automatic checks. **Lithium: Check File** checks the saved file manually.
 

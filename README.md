@@ -17,10 +17,12 @@ lithium compile src/example.lithlu
 Inspect **out/example.luau** and **sourcemap.json**. Use **cargo test** for the Rust tests. To preview the VitePress guide use Node 22+, run **npm ci** and then **npm run docs**.
 
 - [Getting started](docs/index.md)
+- [Step-by-step example with generated Luau](docs/walkthrough.md)
 - [Bindings, functions and type checks](docs/syntax.md)
 - [Operators](docs/operators.md)
 - [Modules](docs/modules.md)
-- [Structs and bindings](docs/constructs.md)
+- [Luau packages, Wally and pesde](docs/packages.md)
+- [Structs, interfaces, traits and implementations](docs/constructs.md)
 - [Async](docs/futures.md)
 - [Configuration and map API](docs/project.md)
 - [VS Code](docs/editor.md)

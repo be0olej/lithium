@@ -6,6 +6,7 @@ mod expressions;
 mod functions;
 mod futures;
 mod modules;
+pub mod packages;
 pub mod sourcemap;
 
 /// Lexical tokens shared with the language server. String contents are opaque.
@@ -15,6 +16,11 @@ pub fn source_tokens(source: &str) -> Vec<(usize, &str)> {
 
 /// Compile a single UTF-8 source file without executing it.
 pub fn compile(input: &str) -> Result<String, String> {
+    compile_with_packages(input, &packages::Roots::new())
+}
+
+/// Compile imports against the project's Roblox service and folder mappings.
+pub fn compile_with_packages(input: &str, roots: &packages::Roots) -> Result<String, String> {
     let source = input.trim_start_matches('\u{feff}');
     let rewritten = constructs::constructors(source);
     let source = rewritten.as_ref();
@@ -27,7 +33,7 @@ pub fn compile(input: &str) -> Result<String, String> {
         let code = functions::lower(&code)?;
         let code = contracts::lower(&code)?;
         let code = constructs::lower(&code)?;
-        let code = modules::lower(&code)?;
+        let code = modules::with_packages(&code, roots)?;
         let code = expressions::lower(&code)?;
         let code = futures::lower(&code)?;
         compiler.compile(&code).map_err(|err| err.to_string())?;

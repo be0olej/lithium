@@ -89,10 +89,11 @@ pub fn lower(source: &str) -> Result<String, String> {
         let next = word(i + 1);
         match word(i) {
             "async" if next == "function" && !matches!(prev, "." | ":") => {
-                if !name(word(i + 2)) {
-                    return Err("expected a named async function".into());
+                let anonymous = matches!(word(i + 2), "(" | "<");
+                if !anonymous && !name(word(i + 2)) {
+                    return Err("expected a name or parameter list after async fn".into());
                 }
-                let mut j = i + 3;
+                let mut j = i + 2 + usize::from(!anonymous);
                 while matches!(word(j), "." | ":") && name(word(j + 1)) {
                     j += 2;
                 }
@@ -105,7 +106,7 @@ pub fn lower(source: &str) -> Result<String, String> {
                 if source[start(j)..end(close)].contains("...") {
                     return Err("async functions require named parameters".into());
                 }
-                let local = if prev == "local" || qualified {
+                let local = if anonymous || prev == "local" || qualified {
                     ""
                 } else {
                     "local "

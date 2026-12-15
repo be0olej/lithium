@@ -20,6 +20,7 @@ pub fn lower(source: &str) -> Result<String, String> {
         cursor = end;
     };
     let mut method_depth = 0usize;
+    let mut fn_binding = false;
     let mut i = 0;
     while i < ts.len() {
         let (start, token) = ts[i];
@@ -67,11 +68,54 @@ pub fn lower(source: &str) -> Result<String, String> {
             {
                 replace(start, start + 3, "export");
             }
-            "fn" if identifier(next)
-                && matches!(word(i + 2), "(" | "<")
-                && !matches!(prev, "." | ":") =>
+            "fn" if matches!(prev, "local" | "const" | "function")
+                && matches!(next, "=" | ":" | "," | "(") =>
             {
-                let open = crate::constructs::after_generics(&ts, i + 2)?;
+                fn_binding = true;
+            }
+            "fn" if !matches!(prev, "." | ":" | "function") => {
+                let anonymous = matches!(next, "(" | "<");
+                let mut header = i + 1;
+                if anonymous {
+                    // In statement position fn(...) can be an ordinary Luau call.
+                    // A callback must occur where a value can start.
+                    if fn_binding
+                        || !matches!(
+                            prev,
+                            "=" | "("
+                                | ","
+                                | "{"
+                                | "["
+                                | "return"
+                                | "then"
+                                | "else"
+                                | "and"
+                                | "or"
+                                | "async"
+                                | ";"
+                        )
+                    {
+                        i += 1;
+                        continue;
+                    }
+                } else if identifier(next) {
+                    header += 1;
+                    while word(header) == "." && identifier(word(header + 1)) {
+                        header += 2;
+                    }
+                    if word(header) == ":" && identifier(word(header + 1)) {
+                        header += 2;
+                    }
+                    if !matches!(word(header), "(" | "<") {
+                        i += 1;
+                        continue;
+                    }
+                } else {
+                    i += 1;
+                    continue;
+                }
+                let qualified = !anonymous && header > i + 2;
+                let open = crate::constructs::after_generics(&ts, header)?;
                 if word(open) != "(" {
                     return Err(format!("expected parameter list for fn {next}"));
                 }
@@ -79,10 +123,20 @@ pub fn lower(source: &str) -> Result<String, String> {
                 let first = i - usize::from(async_fn);
                 let modifier = word(first.wrapping_sub(1));
                 let method = method_depth == 1;
-                if modifier == "pub" {
+                if qualified && matches!(modifier, "local" | "pub" | "export") {
+                    return Err(
+                        "declare the table itself local or public, then define its method with fn"
+                            .into(),
+                    );
+                }
+                if !anonymous && modifier == "pub" {
                     let p = ts[first - 1].0;
                     replace(p, p + 3, if method { "" } else { "export" });
-                } else if !method && !matches!(modifier, "local" | "export") {
+                } else if !anonymous
+                    && !qualified
+                    && !method
+                    && !matches!(modifier, "local" | "export")
+                {
                     let p = ts[first].0;
                     replace(p, p, "local ");
                 }
@@ -121,6 +175,53 @@ mod tests {
     use super::*;
 
     #[test]
+    fn callbacks_and_qualified_methods() {
+        let source = r#"
+local api = { math = { base = 2 } }
+fn api.math.apply<T>(value: T, callback: (T) -> T) -> T
+    return callback(value)
+end
+fn api.math:add(value: number) -> number
+    return self.base + value
+end
+local identity = fn<T>(x: T) -> T return x end
+local operations = { double = fn(x) return 2 * x end }
+local result = api.math.apply(identity(20), fn(n: number) -> number
+    return operations.double(n)
+end)
+return api.math:add(result)
+"#;
+        let code = crate::compile(source).unwrap();
+        assert_eq!(mlua::Lua::new().load(code).eval::<i32>().unwrap(), 42);
+    }
+
+    #[test]
+    fn nested_callbacks() {
+        let source = r#"
+struct Factory {}
+impl Factory
+    fn build(value: number) -> () -> number
+        return fn() -> number return value end
+    end
+    fn answer() -> number
+        return self:build(42)()
+    end
+end
+return Factory.new({}):answer()
+"#;
+        let code = crate::compile(source).unwrap();
+        assert_eq!(mlua::Lua::new().load(code).eval::<i32>().unwrap(), 42);
+    }
+
+    #[test]
+    fn async_methods_and_exports() {
+        let code = crate::compile("local api = {}\nasync fn api:read() -> number return 1 end\npub async fn read() -> number return await api:read() end").unwrap();
+        assert!(code.contains("function api:read()"));
+        assert!(code.contains("local function read()"));
+        assert!(code.contains("read = read"));
+    }
+
+    #[test]
     fn generic_headers() {
         let source = r#"pub interface Container<T, F = (T) -> Box<Box<T>>> {
     item: T, map: F
@@ -155,6 +256,9 @@ pub fn identity<T>(x: T) -> T return x end"#;
         assert!(lower("fn fail(").is_err());
         let ordinary = "-- pub fn test()\nlocal fn = print\nfn('pub const')\nlocal pub = 1";
         assert_eq!(lower(ordinary).unwrap(), ordinary);
+        let mixed = "const x = 42\nlocal fn = function(n) return n end\nreturn fn(x)";
+        let code = crate::compile(mixed).unwrap();
+        assert_eq!(mlua::Lua::new().load(code).eval::<i32>().unwrap(), 42);
     }
 
     #[test]

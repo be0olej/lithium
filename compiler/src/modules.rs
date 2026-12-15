@@ -6,7 +6,12 @@ fn name(s: &str) -> bool {
         && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
+#[cfg(test)]
 pub fn lower(source: &str) -> Result<String, String> {
+    with_packages(source, &crate::packages::Roots::new())
+}
+
+pub fn with_packages(source: &str, roots: &crate::packages::Roots) -> Result<String, String> {
     if !["const", "export", "import"]
         .iter()
         .any(|s| source.contains(s))
@@ -30,14 +35,18 @@ pub fn lower(source: &str) -> Result<String, String> {
         let next = t(i + 1);
         let fail =
             |msg: &str| format!("line {}: {msg}", source[..pos(i)].matches('\n').count() + 1);
-        if word == "import" && matches!(next, "{" | "*") && !matches!(prev, "." | ":") {
+        let whole = name(next) && t(i + 2) == "from" && t(i + 3) == "<string>";
+        if word == "import" && (whole || matches!(next, "{" | "*")) && !matches!(prev, "." | ":") {
             let mut j = i + 2;
             let mut members = vec![];
             let mut binding = format!("__lithium_module{i}");
             while source.contains(&binding) {
                 binding.push('_')
             }
-            if next == "*" {
+            if whole {
+                binding = next.into();
+                scopes.last_mut().unwrap().insert(next, true);
+            } else if next == "*" {
                 if t(j) != "as" || !name(t(j + 1)) {
                     return Err(fail("expected import * as Name"));
                 }
@@ -99,10 +108,11 @@ pub fn lower(source: &str) -> Result<String, String> {
                 .ok_or_else(|| fail("unterminated path"))?
                 .0
                 + 1;
+            let target = crate::packages::resolve(&path[..last], roots).map_err(|e| fail(&e))?;
             output.push_str(&source[cursor..pos(i)]);
             output.push_str(&format!(
                 "local {binding} = require({}){}",
-                &path[..last],
+                target,
                 members.concat()
             ));
             cursor = pos(j + 1) + last;
@@ -173,7 +183,8 @@ pub fn lower(source: &str) -> Result<String, String> {
                 && scopes.iter().rev().find_map(|s| s.get(word)) == Some(&true) =>
             {
                 let mut j = i + 1;
-                while t(j) == "," && name(t(j + 1)) {
+                // A comma between table fields does not extend an assignment.
+                while table_depth == 0 && t(j) == "," && name(t(j + 1)) {
                     j += 2
                 }
                 let op = match (t(j), t(j + 1)) {

@@ -28,8 +28,8 @@ fn project(root: &Path) -> Option<Node> {
 fn file(uri: &str) -> Option<PathBuf> {
     Url::parse(uri).ok()?.to_file_path().ok()
 }
-fn diagnostic(text: &str) -> Vec<V> {
-    let Err(error) = lithium::compile(text) else {
+fn diagnostic(text: &str, roots: &lithium::packages::Roots) -> Vec<V> {
+    let Err(error) = lithium::compile_with_packages(text, roots) else {
         return vec![];
     };
     let line = super::error_line(&error, text) - 1;
@@ -48,6 +48,7 @@ pub fn serve() -> Result<(), Box<dyn std::error::Error>> {
         .and_then(file)
         .unwrap_or(std::env::current_dir()?);
     let mut tree = project(&root);
+    let mut roots = super::config(&root).map(|c| c.packages).unwrap_or_default();
     let mut docs = HashMap::<String, String>::new();
     for msg in &connection.receiver {
         match msg {
@@ -59,7 +60,7 @@ pub fn serve() -> Result<(), Box<dyn std::error::Error>> {
                 let result = match req.method.as_str() {
                     "textDocument/signatureHelp" => Response::new_ok(
                         req.id,
-                        signature::query(&root, &docs, uri, &req.params["position"]),
+                        signature::query(&root, &roots, &docs, uri, &req.params["position"]),
                     ),
                     "textDocument/documentSymbol" => {
                         Response::new_ok(req.id, docs.get(uri).map(|s| imports::outline(s)))
@@ -73,6 +74,7 @@ pub fn serve() -> Result<(), Box<dyn std::error::Error>> {
                             }
                             if let Some(result) = imports::query(
                                 &root,
+                                &roots,
                                 &docs,
                                 uri,
                                 &req.method,
@@ -100,6 +102,7 @@ pub fn serve() -> Result<(), Box<dyn std::error::Error>> {
                 let diagnostics = match n.method.as_str() {
                     "workspace/didChangeWatchedFiles" | "textDocument/didSave" => {
                         tree = project(&root);
+                        roots = super::config(&root).map(|c| c.packages).unwrap_or_default();
                         continue;
                     }
                     "textDocument/didClose" => {
@@ -113,7 +116,7 @@ pub fn serve() -> Result<(), Box<dyn std::error::Error>> {
                             continue;
                         };
                         docs.insert(uri.to_owned(), text.to_owned());
-                        diagnostic(text)
+                        diagnostic(text, &roots)
                     }
                     _ => continue,
                 };

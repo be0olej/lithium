@@ -11,7 +11,7 @@ pub fn total() -> number
     let mut sum: number = 0
     first, second := oak, ash
     for _, item in { first, second } do
-        sum += apply(item, function(entry)
+        sum += apply(item, fn(entry)
             return entry.price * entry.count
         end)
     end

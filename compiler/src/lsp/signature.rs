@@ -2,7 +2,13 @@ use super::*;
 
 // Count only commas at the current call depth. A nested call or table
 // literal has its own argument list.
-pub fn query(root: &Path, docs: &HashMap<String, String>, uri: &str, pos: &V) -> Option<V> {
+pub fn query(
+    root: &Path,
+    roots: &lithium::packages::Roots,
+    docs: &HashMap<String, String>,
+    uri: &str,
+    pos: &V,
+) -> Option<V> {
     let text = docs.get(uri)?;
     if !symbols::code_at(text, pos) {
         return None;
@@ -34,7 +40,7 @@ pub fn query(root: &Path, docs: &HashMap<String, String>, uri: &str, pos: &V) ->
     }
     let head = &text[..start];
     let at = json!({"line":head.matches('\n').count(),"character":head.rsplit('\n').next()?.encode_utf16().count()});
-    let definition = imports::query(root, docs, uri, "definition", &at)
+    let definition = imports::query(root, roots, docs, uri, "definition", &at)
         .or_else(|| symbols::query("definition", text, uri, &at, None))?;
     let url = definition["uri"].as_str()?;
     let external;
@@ -47,7 +53,14 @@ pub fn query(root: &Path, docs: &HashMap<String, String>, uri: &str, pos: &V) ->
     let offset = symbols::offset(source, &definition["range"]["start"])?;
     let rest = &source[offset..];
     let ts = lithium::source_tokens(rest);
-    let first = lithium::after_generics(&ts, 1).ok()?;
+    let mut header = 1;
+    if ts.get(header)?.1 == ":" && ts.get(header + 1)?.1 == "=" {
+        header += 1;
+    }
+    if ts.get(header)?.1 == "=" && matches!(ts.get(header + 1)?.1, "fn" | "function") {
+        header += 2;
+    }
+    let first = lithium::after_generics(&ts, header).ok()?;
     if ts.get(first)?.1 != "(" {
         return None;
     }
@@ -78,11 +91,59 @@ pub fn query(root: &Path, docs: &HashMap<String, String>, uri: &str, pos: &V) ->
 }
 
 #[test]
+fn callable_bindings_and_methods() {
+    for (decl, call) in [
+        ("let f = fn(x: number) -> number return x end", "f("),
+        ("f := fn(x: number) -> number return x end", "f("),
+        ("local f = function(x: number) return x end", "f("),
+        (
+            "fn Obj.double(x: number) -> number return x * 2 end",
+            "Obj.double(",
+        ),
+        (
+            "fn Obj:double(x: number) -> number return x * 2 end",
+            "Obj:double(",
+        ),
+    ] {
+        let source = format!("let Obj = {{}}\n{decl}\n{call}");
+        let docs = HashMap::from([("u".into(), source.clone())]);
+        let result = query(
+            Path::new("."),
+            &Default::default(),
+            &docs,
+            "u",
+            &json!({"line":2,"character":call.len()}),
+        )
+        .unwrap();
+        assert_eq!(
+            result["signatures"][0]["parameters"][0]["label"],
+            "x: number"
+        );
+        let items = symbols::query(
+            "completion",
+            &source,
+            "u",
+            &json!({"line":2,"character":0}),
+            None,
+        )
+        .unwrap();
+        assert!(
+            !items
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|i| i["label"] == "function")
+        );
+    }
+}
+
+#[test]
 fn nested_signature() {
     let text = "fn apply<T>(\nvalue: T, cb: (T, T) -> number\n) -> number\n return cb(value,value)\nend\napply(pair(1,2), ";
     let docs = HashMap::from([("u".into(), text.to_string())]);
     let result = query(
         Path::new("."),
+        &Default::default(),
         &docs,
         "u",
         &json!({"line":5,"character":17}),
