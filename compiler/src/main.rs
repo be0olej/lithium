@@ -1,3 +1,12 @@
+mod lsp;
+fn error_line(e: &str, source: &str) -> usize {
+    e.strip_prefix("syntax error: ")
+        .or_else(|| e.strip_prefix("line "))
+        .and_then(|s| s.split_once(':'))
+        .and_then(|(n, _)| n.parse::<usize>().ok())
+        .unwrap_or(1)
+        .clamp(1, source.lines().count().max(1))
+}
 use serde::Deserialize;
 use std::{
     env, fs, io,
@@ -27,13 +36,7 @@ fn collect(dir: &Path, files: &mut Vec<PathBuf>) -> io::Result<()> {
 fn compile(path: &Path) -> Result<String, String> {
     let source = fs::read_to_string(path).map_err(|e| format!("{}:1:1: {e}", path.display()))?;
     lithium::compile(&source).map_err(|e| {
-        let line = e
-            .strip_prefix("syntax error: ")
-            .or_else(|| e.strip_prefix("line "))
-            .and_then(|s| s.split_once(':'))
-            .and_then(|(n, _)| n.parse::<usize>().ok())
-            .unwrap_or(1)
-            .clamp(1, source.lines().count().max(1));
+        let line = error_line(&e, &source);
         format!("{}:{line}:1: {e}", path.display())
     })
 }
@@ -49,6 +52,7 @@ fn write(path: &Path, data: &[u8]) -> io::Result<()> {
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
     match args.as_slice() {
+        [cmd] if cmd == "lsp" => return lsp::serve(),
         [cmd, path] if cmd == "check" || cmd == "compile" => {
             let code = compile(Path::new(path))?;
             if cmd == "compile" {
@@ -92,7 +96,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => {
             return Err(
-                "usage: lithium build | check [file.pb] | compile file.pb | sourcemap".into(),
+                "usage: lithium build | check [file.pb] | compile file.pb | sourcemap | lsp".into(),
             );
         }
     }

@@ -1,11 +1,39 @@
+import { LanguageClient } from "vscode-languageclient/node";
+
 import * as vscode from "vscode";
 import { execFile } from "node:child_process";
 import { dirname, isAbsolute } from "node:path";
 import { parseDiagnostics } from "./diagnostics";
 
+const clients: LanguageClient[] = [];
+export async function deactivate() {
+    await Promise.all(clients.splice(0).map(client => client.stop()));
+}
+
 export function activate(context: vscode.ExtensionContext) {
     const problems = vscode.languages.createDiagnosticCollection("lithium");
     const output = vscode.window.createOutputChannel("Lithium");
+    const config = vscode.workspace.getConfiguration("lithium");
+    const command = config.get<string>("executable", "lithium");
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    const live = config.get<boolean>("languageServer", true) && folders.length > 0;
+    if (live && (command === "lithium" || isAbsolute(command))) {
+        for (const folder of folders) {
+            const watcher = vscode.workspace.createFileSystemWatcher(
+                new vscode.RelativePattern(folder, "**/{*.pb,lithium.toml}"));
+            context.subscriptions.push(watcher);
+            const client = new LanguageClient("lithium-" + folder.index, "Lithium", {
+                command, args: ["lsp"], options: { cwd: folder.uri.fsPath }
+            }, {
+                workspaceFolder: folder,
+                documentSelector: [{language:"lithium", scheme:"file", pattern: folders.length === 1 ? undefined : folder.uri.fsPath.split("\\").join("/") + "/**/*.pb"}],
+                synchronize: {fileEvents: watcher},
+                outputChannel: output
+            });
+            clients.push(client);
+            void client.start().catch(error => output.appendLine(String(error)));
+        }
+    }
     const checks = new WeakMap<vscode.TextDocument, symbol>();
 
     function run(build: boolean, doc = vscode.window.activeTextEditor?.document, quiet = false) {
@@ -35,7 +63,7 @@ export function activate(context: vscode.ExtensionContext) {
             output.appendLine([args.join(" "), report, error?.message].filter(Boolean).join("\n"));
             if (build) output.show(true);
             const issues = parseDiagnostics(report);
-            if (!build && doc) {
+            if (!live && !build && doc) {
                 problems.set(doc.uri, issues.map(({ row, column, message }) => {
                     const start = doc.validatePosition(new vscode.Position(row, column));
                     const range = doc.getWordRangeAtPosition(start) ?? new vscode.Range(start, start);
@@ -56,7 +84,7 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.commands.registerCommand("lithium.build", () => run(true)),
         vscode.workspace.onDidCloseTextDocument(doc => problems.delete(doc.uri)),
         vscode.workspace.onDidSaveTextDocument(doc => {
-            if (doc.languageId === "lithium" && doc.uri.scheme === "file" &&
+            if (!live && doc.languageId === "lithium" && doc.uri.scheme === "file" &&
                 vscode.workspace.getConfiguration("lithium", doc.uri).get("checkOnSave", true)) {
                 run(false, doc, true);
             }

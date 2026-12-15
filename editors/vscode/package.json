@@ -1,31 +1,86 @@
 {
   "name": "lithium-luau",
   "displayName": "Lithium for Luau",
-  "description": "Highlight Lithium, check saved files and compile a project.",
+  "description": "Lithium language server, syntax highlighting and project builds.",
   "publisher": "lithium-local",
-  "version": "0.1.0",
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Programming Languages"],
+  "version": "0.2.0",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
   "main": "./dist/extension.js",
-  "capabilities": { "untrustedWorkspaces": { "supported": false }, "virtualWorkspaces": { "supported": false } },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
   "contributes": {
-    "languages": [{ "id": "lithium", "aliases": ["Lithium"], "extensions": [".pb"], "configuration": "./language.json" }],
-    "grammars": [{ "language": "lithium", "scopeName": "source.lithium", "path": "./lithium.tmLanguage.json" }],
-    "snippets": [{ "language": "lithium", "path": "./snippets.json" }],
+    "languages": [
+      {
+        "id": "lithium",
+        "aliases": [
+          "Lithium"
+        ],
+        "extensions": [
+          ".pb"
+        ],
+        "configuration": "./language.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "lithium",
+        "scopeName": "source.lithium",
+        "path": "./lithium.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "lithium",
+        "path": "./snippets.json"
+      }
+    ],
     "commands": [
-      { "command": "lithium.check", "title": "Check File", "category": "Lithium" },
-      { "command": "lithium.build", "title": "Build Project", "category": "Lithium" }
+      {
+        "command": "lithium.check",
+        "title": "Check File",
+        "category": "Lithium"
+      },
+      {
+        "command": "lithium.build",
+        "title": "Build Project",
+        "category": "Lithium"
+      }
     ],
     "configuration": {
       "title": "Lithium",
       "properties": {
-        "lithium.executable": { "type": "string", "default": "lithium", "scope": "machine", "description": "Compiler command on PATH or absolute executable path." },
-        "lithium.checkOnSave": { "type": "boolean", "default": true, "description": "Run lithium check when saving a Lithium file." }
+        "lithium.executable": {
+          "type": "string",
+          "default": "lithium",
+          "scope": "machine",
+          "description": "Compiler command on PATH or absolute executable path."
+        },
+        "lithium.checkOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run lithium check when saving a Lithium file."
+        },
+        "lithium.languageServer": {
+          "default": true,
+          "type": "boolean",
+          "description": "Start lithium lsp in the workspace. Reload after changing."
+        }
       }
     }
   },
   "scripts": {
-    "compile": "node node_modules/typescript/bin/tsc",
+    "compile": "node node_modules/typescript/bin/tsc && node node_modules/esbuild/bin/esbuild src/extension.ts --bundle --platform=node --external:vscode --outfile=dist/extension.js",
     "test": "npm run compile && node --test dist/diagnostics.test.js",
     "package": "npm run compile && node node_modules/@vscode/vsce/vsce package --no-dependencies --allow-missing-repository --skip-license"
   },
@@ -33,7 +88,8 @@
     "@types/node": "^20.17.0",
     "@types/vscode": "1.90.0",
     "@vscode/vsce": "^3.6.0",
-    "typescript": "^5.9.3"
+    "esbuild": "^0.25.12",
+    "typescript": "^5.9.3",
+    "vscode-languageclient": "^9.0.1"
   }
 }
-
