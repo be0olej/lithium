@@ -1,5 +1,25 @@
 # Structs, contracts and conditional bindings
 
+## Constructor shorthand
+
+Write `new` followed by the constructor name and parentheses on the same line.
+
+```lua
+local position = new Vector3(1, 1, 1)
+local origin = new CFrame(position)
+local item = new Inventory.Item("wood")
+```
+
+Lithium emits ordinary calls to the target’s `.new` function.
+
+```lua
+local position = Vector3.new(1, 1, 1)
+local origin = CFrame.new(position)
+local item = Inventory.Item.new("wood")
+```
+
+Arguments pass through unchanged. Existing `.new(...)` calls still work. For a Lithium struct, pass the field table as a single argument.
+
 ## Build a value
 
 A struct defines a Luau type and a table with a `new` constructor. Pass a table containing the required fields. The constructor sets its metatable in place, so existing references see the same object.
@@ -14,7 +34,7 @@ impl Point
     end
 end
 
-local p = Point.new({ x = 3, y = 4 })
+local p = new Point({ x = 3, y = 4 })
 p:move(2, 1)
 print(p.x, p.y) -- 5  5
 ```

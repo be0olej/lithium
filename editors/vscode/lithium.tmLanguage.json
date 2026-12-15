@@ -59,6 +59,10 @@
       ]
     },
     {
+      "name": "keyword.operator.new.lithium",
+      "match": "\\bnew(?=[ \\t]+[A-Za-z_]\\w*(?:\\.\\w+)*\\s*\\()"
+    },
+    {
       "name": "keyword.control.lithium",
       "match": "\\b(?:if|then|else|elseif|for|do|end|while|repeat|until|in|break|continue|return|await|try|import|export|from|as)\\b"
     },

@@ -7,6 +7,8 @@ pub mod sourcemap;
 /// Compile a single UTF-8 source file without executing it.
 pub fn compile(input: &str) -> Result<String, String> {
     let source = input.trim_start_matches('\u{feff}');
+    let rewritten = constructs::constructors(source);
+    let source = rewritten.as_ref();
     let compiler = mlua::Compiler::new();
     // Leave valid Luau alone, including contextual identifiers and type arrows.
     let code = if compiler.compile(source).is_ok() {
@@ -29,6 +31,34 @@ pub fn compile(input: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn constructor_syntax() {
+        let code = compile("local v = new Vector3(1,1,1)").unwrap();
+        assert_eq!(code, "--!strict\nlocal v = Vector3.new(1,1,1)");
+        let code = compile(
+            r#"
+struct Point { x: number }
+local Types = { Point = Point }
+local Box = {new = function(p) return p end}
+const p = new Box(new Types.Point({x = 42}))
+return p.x
+"#,
+        )
+        .unwrap();
+        assert_eq!(mlua::Lua::new().load(code).eval::<i32>().unwrap(), 42);
+    }
+    #[test]
+    fn contextual_new() {
+        let s = r#"--!strict
+-- new Vector3()
+local new = function(x) return x end
+local t = { new = new }
+local text = "new Box()"
+local x = new
+print(t.new(text))
+return new(x)"#;
+        assert_eq!(compile(s).unwrap(), s);
+    }
     #[test]
     fn pending_future_resumes_both_waiters() {
         let code = compile(

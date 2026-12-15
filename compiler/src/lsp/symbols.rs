@@ -125,7 +125,7 @@ pub(super) fn query(
         }
     }
     if complete {
-        for word in "const local import export function type async await try struct trait interface impl extension if let then else end return".split_whitespace(){
+        for word in "const local new import export function type async await try struct trait interface impl extension if let then else end return".split_whitespace(){
  results.entry(word).or_insert_with(||json!({"label":word,"kind":14}));
  }
         Some(V::Array(results.into_values().collect()))

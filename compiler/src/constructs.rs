@@ -47,6 +47,53 @@ pub(crate) fn tokens(source: &str) -> Vec<(usize, &str)> {
     result
 }
 
+// Luau can parse "local v = new Vector3()" as two statements. Recognize
+// constructor calls before the plain-Luau fast path, on a single logical line.
+pub(crate) fn constructors(source: &str) -> std::borrow::Cow<'_, str> {
+    if !source.contains("new") {
+        return source.into();
+    }
+    let words = tokens(source);
+    let mut result = String::new();
+    let mut cursor = 0;
+    for (i, &(start, word)) in words.iter().enumerate() {
+        if word != "new"
+            || (i > 0 && matches!(words[i - 1].1, "." | ":" | "local" | "function" | "const"))
+        {
+            continue;
+        }
+        let Some(&(target, first)) = words.get(i + 1) else {
+            continue;
+        };
+        if !identifier(first)
+            || !source[start + 3..target]
+                .chars()
+                .all(|c| matches!(c, ' ' | '\t'))
+        {
+            continue;
+        }
+        let mut last = i + 1;
+        while words.get(last + 1).is_some_and(|t| t.1 == ".")
+            && words.get(last + 2).is_some_and(|t| identifier(t.1))
+        {
+            last += 2;
+        }
+        if !words.get(last + 1).is_some_and(|t| t.1 == "(") {
+            continue;
+        }
+        let end = words[last].0 + words[last].1.len();
+        result.push_str(&source[cursor..start]);
+        result.push_str(&source[target..end]);
+        result.push_str(".new");
+        cursor = end;
+    }
+    if cursor == 0 {
+        return source.into();
+    }
+    result.push_str(&source[cursor..]);
+    result.into()
+}
+
 enum Block<'a> {
     Methods {
         target: &'a str,
