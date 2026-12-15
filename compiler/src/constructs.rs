@@ -94,6 +94,27 @@ pub(crate) fn constructors(source: &str) -> std::borrow::Cow<'_, str> {
     result.into()
 }
 
+/// Skip an optional type parameter list. A callback's arrow does not close it.
+pub fn after_generics(ts: &[(usize, &str)], i: usize) -> Result<usize, String> {
+    if !matches!(ts.get(i), Some((_, "<"))) {
+        return Ok(i);
+    }
+    let mut depth = 1;
+    for j in i + 1..ts.len() {
+        match ts[j].1 {
+            "<" => depth += 1,
+            ">" if ts[j - 1].1 != "-" => {
+                depth -= 1;
+                if depth == 0 {
+                    return Ok(j + 1);
+                }
+            }
+            _ => (),
+        }
+    }
+    Err("unclosed generic parameter list".into())
+}
+
 enum Block<'a> {
     Methods {
         target: &'a str,
@@ -135,8 +156,15 @@ pub fn lower(source: &str) -> Result<String, String> {
         let prev = token(i.wrapping_sub(1));
         let error = |s: &str| format!("line {}: {s}", source[..start(i)].matches('\n').count() + 1);
         match word {
-            "struct" | "interface" | "trait" if identifier(next) && token(i + 2) == "{" => {
-                let mut j = i + 3;
+            "struct" | "interface" | "trait"
+                if identifier(next) && matches!(token(i + 2), "{" | "<") =>
+            {
+                let open = after_generics(&ts, i + 2)?;
+                if token(open) != "{" {
+                    return Err(error("expected { after type name"));
+                }
+                let params = &source[start(i + 2)..end(open - 1).max(start(i + 2))];
+                let mut j = open + 1;
                 let mut depth = 1;
                 while depth > 0 {
                     match token(j) {
@@ -147,16 +175,16 @@ pub fn lower(source: &str) -> Result<String, String> {
                     }
                     j += 1;
                 }
-                let fields = &source[start(i + 2)..end(j - 1)];
+                let fields = &source[start(open)..end(j - 1)];
                 let exported = prev == "export";
                 let export = if exported { "export " } else { "" };
                 let decl = if word == "struct" {
                     let binding = if exported { "export const" } else { "local" };
                     format!(
-                        "{binding} {next} = {{}}\n{next}.__index = {next}\n{export}type {next} = typeof(setmetatable({{}} :: {fields}, {next}))\nfunction {next}.new(fields: {fields}): {next}\n    return setmetatable(fields, {next})\nend"
+                        "{binding} {next} = {{}}\n{next}.__index = {next}\n{export}type {next}{params} = typeof(setmetatable({{}} :: {fields}, {next}))\nfunction {next}.new{params}(fields: {fields}): {next}{params}\n    return setmetatable(fields, {next})\nend"
                     )
                 } else {
-                    format!("{export}type {next} = {fields}")
+                    format!("{export}type {next}{params} = {fields}")
                 };
                 replace(start(if exported { i - 1 } else { i }), end(j - 1), decl);
                 i = j;
@@ -195,17 +223,19 @@ pub fn lower(source: &str) -> Result<String, String> {
                 let Some(Block::Methods { target, .. }) = blocks.last() else {
                     unreachable!()
                 };
-                if !identifier(next) || token(i + 2) != "(" {
+                let open = after_generics(&ts, i + 2)?;
+                if !identifier(next) || token(open) != "(" {
                     return Err(error("expected function method(...) in implementation"));
                 }
-                let comma = if token(i + 3) == ")" { "" } else { ", " };
+                let comma = if token(open + 1) == ")" { "" } else { ", " };
+                let params = &source[start(i + 2)..start(open)];
                 replace(
                     start(i),
-                    end(i + 2),
-                    format!("function {target}.{next}(self: {target}{comma}"),
+                    end(open),
+                    format!("function {target}.{next}{params}(self: {target}{comma}"),
                 );
                 blocks.push(Block::Ordinary);
-                i += 3;
+                i = open + 1;
                 continue;
             }
             "if" if next == "let"

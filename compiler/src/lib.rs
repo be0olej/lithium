@@ -1,8 +1,17 @@
+mod bindings;
+pub use constructs::after_generics;
 mod constructs;
+mod contracts;
 mod expressions;
+mod functions;
 mod futures;
 mod modules;
 pub mod sourcemap;
+
+/// Lexical tokens shared with the language server. String contents are opaque.
+pub fn source_tokens(source: &str) -> Vec<(usize, &str)> {
+    constructs::tokens(source)
+}
 
 /// Compile a single UTF-8 source file without executing it.
 pub fn compile(input: &str) -> Result<String, String> {
@@ -14,7 +23,10 @@ pub fn compile(input: &str) -> Result<String, String> {
     let code = if compiler.compile(source).is_ok() {
         source.to_owned()
     } else {
-        let code = constructs::lower(source)?;
+        let code = bindings::lower(source)?;
+        let code = functions::lower(&code)?;
+        let code = contracts::lower(&code)?;
+        let code = constructs::lower(&code)?;
         let code = modules::lower(&code)?;
         let code = expressions::lower(&code)?;
         let code = futures::lower(&code)?;

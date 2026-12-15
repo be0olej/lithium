@@ -1,4 +1,76 @@
 {
+  "Immutable binding": {
+    "prefix": "let",
+    "body": [
+      "let ${1:name}: ${2:number} = ${3:0}"
+    ]
+  },
+  "Mutable binding": {
+    "prefix": "letmut",
+    "body": [
+      "let mut ${1:score} = ${2:0}"
+    ]
+  },
+  "Short declaration": {
+    "prefix": "short",
+    "body": [
+      "${1:x} := ${2:0}"
+    ]
+  },
+  "Multiple declaration": {
+    "prefix": "pair",
+    "body": [
+      "${1:x}, ${2:y} := ${3:pair()}"
+    ]
+  },
+  "Checked binding": {
+    "prefix": "satisfies",
+    "body": [
+      "let ${1:item} = ${2:value} satisfies ${3:Item}"
+    ]
+  },
+  "Public type": {
+    "prefix": "pubtype",
+    "body": [
+      "pub type ${1:Id} = ${2:number}"
+    ]
+  },
+  "Public constant": {
+    "prefix": "pubconst",
+    "body": [
+      "pub const ${1:MAX} = ${2:64}"
+    ]
+  },
+  "Public struct": {
+    "prefix": "pubstruct",
+    "body": [
+      "pub struct ${1:Point} { ${2:x: number, y: number} }"
+    ]
+  },
+  "fn declaration": {
+    "prefix": "fn",
+    "body": [
+      "fn ${1:identity}(${2:x: number}) -> ${3:number}",
+      "\treturn ${4:x}",
+      "end"
+    ]
+  },
+  "pub fn declaration": {
+    "prefix": "pubfn",
+    "body": [
+      "pub fn ${1:identity}(${2:x: number}) -> ${3:number}",
+      "\treturn ${4:x}",
+      "end"
+    ]
+  },
+  "pub async fn declaration": {
+    "prefix": "pubasyncfn",
+    "body": [
+      "pub async fn ${1:identity}(${2:x: number}) -> ${3:number}",
+      "\treturn ${4:x}",
+      "end"
+    ]
+  },
   "Async function": {
     "prefix": "asyncfn",
     "body": [

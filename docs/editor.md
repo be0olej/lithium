@@ -37,7 +37,20 @@ Open `src/example.lithlu` in the example project and try these steps.
 
 The server builds the native instance tree in memory from lithium.toml and source paths. File events refresh it. Use `game.ReplicatedStorage`, `script.Parent`, or `workspace` when mounted under Workspace. Dot access, optional access and child lookup arrows work for simple chains.
 
-Local lookup uses earlier single-line declarations. It can confuse shadowed names, comments and nested scopes. Diagnostics cover compilation errors and may use generated line numbers. Full Luau type inference, API member lists and imported symbol resolution are outside this version.
+## Explore a project
+
+Open the Outline panel to jump between declarations. Inside a function, completion includes its parameters and visible bindings. For a typed variable or a direct constructor call, type a dot to see fields from the local struct or interface. Signature help appears on opening a call or typing a comma.
+
+```lua
+import * as Inventory from "./inventory"
+import { add as increase } from "./inventory"
+let item = { name = "Wood", count = 2 }
+let count = increase(item, 3)
+```
+
+Try completing `Inventory.` or pressing F12 on `increase`. Named imports, aliases and namespace members resolve to exports in relative workspace files and folder init modules. Open module buffers take precedence over saved contents.
+
+Lookup uses lexical scopes and single-line imports. Complex shadowing, package aliases, inferred return types and Roblox API members can be unresolved. Diagnostics may refer to generated lines. Use a Luau analyzer for full static type checking.
 
 For CLI-only checks, disable `lithium.languageServer` and reload the window. In that mode `lithium.checkOnSave` controls automatic checks. **Lithium: Check File** checks the saved file manually.
 

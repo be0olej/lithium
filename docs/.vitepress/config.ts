@@ -9,6 +9,7 @@ export default defineConfig({
  socialLinks: [{icon:'github',link:'https://github.com/be0olej/lithium'}],
  sidebar: [
  {text:'Start here',link:'/'},
+ {text:'Bindings and functions',link:'/syntax'},
  {text:'Safe access',link:'/operators'},
  {text:'Constants and modules',link:'/modules'},
  {text:'Structs and bindings',link:'/constructs'},

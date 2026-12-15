@@ -32,7 +32,7 @@ impl<'a> Token<'a> {
                         | "not"
                         | "end"
                         | "function"
-                        | "type"
+                        | "repeat"
                 ))
     }
 }
@@ -114,12 +114,12 @@ fn render(tokens: &[Token]) -> String {
     out
 }
 fn opening(tokens: &[Token]) -> Result<usize, String> {
-    let mut depth = 0;
+    let mut depth = 0usize;
     for (i, t) in tokens.iter().enumerate().rev() {
         match t.text {
             ")" | "]" | "}" => depth += 1,
             "(" | "[" | "{" => {
-                depth -= 1;
+                depth = depth.checked_sub(1).ok_or("unbalanced expression")?;
                 if depth == 0 {
                     return Ok(i);
                 }
@@ -180,24 +180,80 @@ fn binary(s: &str) -> bool {
     )
 }
 
+// Include prefix operators in each operand, not only the first one.
+// A minus following another operand is binary and is consumed on the next step.
+fn operand(tokens: &[Token]) -> Result<usize, String> {
+    let mut start = receiver(tokens)?;
+    while start > 0 {
+        let op = tokens[start - 1].text;
+        match op {
+            "-" if start >= 2 && receiver(&tokens[..start - 1]).is_ok() => break,
+            "-" | "#" | "not" => start -= 1,
+            "await" if !tokens[start].before.contains('\n') => {
+                start -= 1;
+                if start > 0 && tokens[start - 1].text == "try" {
+                    start -= 1;
+                }
+            }
+            _ => break,
+        }
+    }
+    Ok(start)
+}
+
+fn coalescing_left(tokens: &[Token]) -> Result<usize, String> {
+    let mut start = operand(tokens)?;
+    while start > 0 {
+        let op = tokens[start - 1].text;
+        if !binary(op) || matches!(op, "and" | "or") {
+            break;
+        }
+        start = operand(&tokens[..start - 1])?;
+    }
+    Ok(start)
+}
+
 // Coalescing binds below arithmetic and comparison, above and/or.
 fn rhs(tokens: &[Token], assignment: bool) -> usize {
     let mut depth = 0;
     let mut conditional = 0;
+    let mut blocks = 0;
     for (i, t) in tokens.iter().enumerate() {
         if depth == 0 {
+            let prev = i.checked_sub(1).map_or("", |j| tokens[j].text);
+            if blocks > 0 {
+                match t.text {
+                    "function" | "do" => blocks += 1,
+                    "if" if !matches!(prev, "=" | "return" | "and" | "or" | "??" | "," | "not")
+                        && !binary(prev) =>
+                    {
+                        blocks += 1
+                    }
+                    "end" => blocks -= 1,
+                    _ => {}
+                }
+                if !matches!(t.text, "(" | "[" | "{") {
+                    continue;
+                }
+            }
             if i > 0
                 && t.before.contains('\n')
                 && !binary(t.text)
                 && !binary(tokens[i - 1].text)
+                && !matches!(
+                    prev,
+                    "??" | "." | ":" | "?." | "->" | "=>" | "then" | "else" | "not"
+                )
                 && !matches!(t.text, "." | ":" | "?." | "??" | "->" | "=>")
                 && conditional == 0
+                && blocks == 0
             {
                 return i;
             }
             match t.text {
+                "function" => blocks += 1,
                 "if" => conditional += 1,
-                "then" if conditional > 0 => {}
+                "then" | "elseif" if conditional > 0 => {}
                 "else" if conditional > 0 => conditional -= 1,
                 "and" | "or" if !assignment && conditional == 0 => return i,
                 "," | ";" | ")" | "]" | "}" | "end" | "else" | "elseif" | "then" | "until"
@@ -276,22 +332,11 @@ fn rewrite<'a>(tokens: &mut [Token<'a>], prefix: &str, depth: usize) -> Result<S
                 continue;
             }
         }
-        let mut start = receiver(&out)?;
-        if op == "??" {
-            while start > 0
-                && binary(out[start - 1].text)
-                && !matches!(out[start - 1].text, "and" | "or")
-            {
-                if let Ok(left) = receiver(&out[..start - 1]) {
-                    start = left;
-                } else {
-                    break;
-                }
-            }
-            while start > 0 && matches!(out[start - 1].text, "not" | "-" | "#") {
-                start -= 1;
-            }
-        }
+        let start = if op == "??" {
+            coalescing_left(&out)?
+        } else {
+            receiver(&out)?
+        };
         let mut left = render(&out[start..]);
         let before = out[start].before;
         let simple = start + 1 == out.len() && out[start].name();
@@ -429,5 +474,56 @@ mod tests {
         for source in ["a?.", "a ??", "??=", "foo() ??= x"] {
             assert!(lower(source).is_err());
         }
+    }
+}
+
+#[cfg(test)]
+mod mixed_tests {
+    use super::lower;
+
+    #[test]
+    fn mixed_precedence() {
+        let source = r#"
+local n = 3
+local values = {1, 2}
+local absent = nil
+local fallback = 0
+local function check(v) fallback += 1 return v end
+assert((4 + -n ?? check(9)) == 1)
+assert((n * #values ?? check(9)) == 6)
+assert((not absent == true ?? check(9)) == true)
+assert(fallback == 0)
+assert((false and absent ?? check(1) or 7) == 7)
+assert(fallback == 0)
+assert((absent ??
+    absent ??
+    check(8) + 2) == 10)
+assert(fallback == 1)
+"#;
+        let code = lower(source).unwrap();
+        mlua::Lua::new().load(code).exec().unwrap();
+    }
+
+    #[test]
+    fn nested_calls_and_typed_callbacks() {
+        let source = r#"
+type Callback<T> = (T, (T) -> T) -> T
+type Generic = <T>(T) -> T
+local function apply<T>(value: T, f: (T) -> T): T
+    return f(value)
+end
+local fn = nil ?? function(x: number): number
+    if x == 0 then return -1 end
+    return x + 2
+end
+local a = nil
+local b = { inner = { value = 4 } }
+local n = apply(a?.x ?? apply(b?.inner?.value ?? 0, fn), fn)
+assert(n == 8)
+"#;
+        let code = lower(source).unwrap();
+        assert!(code.contains("type Callback<T> = (T, (T) -> T) -> T"));
+        assert!(code.contains("type Generic = <T>(T) -> T"));
+        mlua::Lua::new().load(code).exec().unwrap();
     }
 }

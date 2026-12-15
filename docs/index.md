@@ -32,4 +32,4 @@ Run `lithium compile src/health.lithlu` to print Luau. The exported value is 100
 
 Lithium passes valid Luau through with a strict header. For extended code it rewrites tokens and validates the result with the embedded Luau compiler. Use a separate Luau analyzer on generated files for static types and trait conformance. This early version can report positions in generated code. Keep new declarations on separate lines.
 
-Continue with [safe access](/operators) or [set up VS Code](/editor).
+Continue with [bindings, functions and type checks](/syntax), [safe access](/operators) or [set up VS Code](/editor).

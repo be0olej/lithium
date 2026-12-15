@@ -17,6 +17,7 @@ lithium compile src/example.lithlu
 Inspect **out/example.luau** and **sourcemap.json**. Use **cargo test** for the Rust tests. To preview the VitePress guide use Node 22+, run **npm ci** and then **npm run docs**.
 
 - [Getting started](docs/index.md)
+- [Bindings, functions and type checks](docs/syntax.md)
 - [Operators](docs/operators.md)
 - [Modules](docs/modules.md)
 - [Structs and bindings](docs/constructs.md)

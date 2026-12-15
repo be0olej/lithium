@@ -50,6 +50,32 @@ fn edit_and_navigate() {
             .unwrap()
             .ends_with("/inventory.lithlu")
     );
+    let inventory = Url::from_file_path(root.join("src/inventory.lithlu"))
+        .unwrap()
+        .to_string();
+    send(
+        json!({"method":"textDocument/didOpen","params":{"textDocument":{"uri":inventory,"version":1,"text":"pub fn double(x: number) -> number\n return x * 2\nend\nlet hidden = 0"}}}),
+    );
+    assert_eq!(read()["params"]["diagnostics"], json!([]));
+    let source = "import * as Bag from \"./inventory\"\nimport { double as twice } from \"./inventory\"\nlet n = Bag.double(twice(3))";
+    send(
+        json!({"method":"textDocument/didChange","params":{"textDocument":{"uri":uri,"version":3},"contentChanges":[{"text":source}]}}),
+    );
+    assert_eq!(read()["params"]["diagnostics"], json!([]));
+    send(
+        json!({"id":4,"method":"textDocument/completion","params":{"textDocument":{"uri":uri},"position":{"line":2,"character":12}}}),
+    );
+    let response = read();
+    assert_eq!(response["result"][0]["label"], "double");
+    assert_eq!(response["result"].as_array().unwrap().len(), 1);
+    send(
+        json!({"id":5,"method":"textDocument/definition","params":{"textDocument":{"uri":uri},"position":{"line":2,"character":21}}}),
+    );
+    assert_eq!(read()["result"]["uri"], inventory);
+    send(
+        json!({"id":6,"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":uri}}}),
+    );
+    assert_eq!(read()["result"][0]["name"], "n");
     send(json!({"id":3,"method":"shutdown","params":null}));
     assert_eq!(read()["id"], 3);
     send(json!({"method":"exit","params":null}));

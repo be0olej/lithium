@@ -96,6 +96,8 @@ pub fn lower(source: &str) -> Result<String, String> {
                 while matches!(word(j), "." | ":") && name(word(j + 1)) {
                     j += 2;
                 }
+                let qualified = j > i + 3;
+                j = crate::constructs::after_generics(&ts, j)?;
                 if word(j) != "(" {
                     return Err("expected async function parameter list".into());
                 }
@@ -103,7 +105,7 @@ pub fn lower(source: &str) -> Result<String, String> {
                 if source[start(j)..end(close)].contains("...") {
                     return Err("async functions require named parameters".into());
                 }
-                let local = if prev == "local" || j > i + 3 {
+                let local = if prev == "local" || qualified {
                     ""
                 } else {
                     "local "

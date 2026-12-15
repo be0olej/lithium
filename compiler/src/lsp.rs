@@ -7,6 +7,8 @@ use std::{
     path::{Path, PathBuf},
 };
 use url::Url;
+mod imports;
+mod signature;
 mod symbols;
 
 fn project(root: &Path) -> Option<Node> {
@@ -38,7 +40,7 @@ pub fn serve() -> Result<(), Box<dyn std::error::Error>> {
     let (connection, threads) = Connection::stdio();
     let init = connection.initialize(json!({
     "textDocumentSync":{"openClose":true,"change":1,"save":true},
-    "hoverProvider":true,"definitionProvider":true,
+    "signatureHelpProvider":{"triggerCharacters":["(",","]},"documentSymbolProvider":true,"hoverProvider":true,"definitionProvider":true,
     "completionProvider":{"triggerCharacters":[".",">"]}
     }))?;
     let root = init["rootUri"]
@@ -55,10 +57,29 @@ pub fn serve() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 let uri = req.params["textDocument"]["uri"].as_str().unwrap_or("");
                 let result = match req.method.as_str() {
+                    "textDocument/signatureHelp" => Response::new_ok(
+                        req.id,
+                        signature::query(&root, &docs, uri, &req.params["position"]),
+                    ),
+                    "textDocument/documentSymbol" => {
+                        Response::new_ok(req.id, docs.get(uri).map(|s| imports::outline(s)))
+                    }
                     "textDocument/completion"
                     | "textDocument/hover"
                     | "textDocument/definition" => {
                         let answer = docs.get(uri).and_then(|s| {
+                            if !symbols::code_at(s, &req.params["position"]) {
+                                return None;
+                            }
+                            if let Some(result) = imports::query(
+                                &root,
+                                &docs,
+                                uri,
+                                &req.method,
+                                &req.params["position"],
+                            ) {
+                                return Some(result);
+                            }
                             symbols::query(
                                 &req.method,
                                 s,
