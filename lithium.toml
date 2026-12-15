@@ -1,0 +1,5 @@
+source = "src"
+output = "out"
+sourcemap = "sourcemap.json"
+name = "Lithium"
+mount = "ReplicatedStorage"

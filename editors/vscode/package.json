@@ -1,0 +1,39 @@
+{
+  "name": "lithium-luau",
+  "displayName": "Lithium for Luau",
+  "description": "Highlight Lithium, check saved files and compile a project.",
+  "publisher": "lithium-local",
+  "version": "0.1.0",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Programming Languages"],
+  "main": "./dist/extension.js",
+  "capabilities": { "untrustedWorkspaces": { "supported": false }, "virtualWorkspaces": { "supported": false } },
+  "contributes": {
+    "languages": [{ "id": "lithium", "aliases": ["Lithium"], "extensions": [".pb"], "configuration": "./language.json" }],
+    "grammars": [{ "language": "lithium", "scopeName": "source.lithium", "path": "./lithium.tmLanguage.json" }],
+    "snippets": [{ "language": "lithium", "path": "./snippets.json" }],
+    "commands": [
+      { "command": "lithium.check", "title": "Check File", "category": "Lithium" },
+      { "command": "lithium.build", "title": "Build Project", "category": "Lithium" }
+    ],
+    "configuration": {
+      "title": "Lithium",
+      "properties": {
+        "lithium.executable": { "type": "string", "default": "lithium", "scope": "machine", "description": "Compiler command on PATH or absolute executable path." },
+        "lithium.checkOnSave": { "type": "boolean", "default": true, "description": "Run lithium check when saving a Lithium file." }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node node_modules/typescript/bin/tsc",
+    "test": "npm run compile && node --test dist/diagnostics.test.js",
+    "package": "npm run compile && node node_modules/@vscode/vsce/vsce package --no-dependencies --allow-missing-repository --skip-license"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/vscode": "1.90.0",
+    "@vscode/vsce": "^3.6.0",
+    "typescript": "^5.9.3"
+  }
+}
+

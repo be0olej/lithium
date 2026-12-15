@@ -1,0 +1,30 @@
+{
+  "Async function": {
+    "prefix": "asyncfn",
+    "body": [
+      "async function ${1:load}(${2:id: number}): ${3:number}",
+      "\treturn ${4:id}",
+      "end"
+    ]
+  },
+  "Async block": {
+    "prefix": "asyncdo",
+    "body": [
+      "async do",
+      "\tlocal ${1:value} = await ${2:load(1)}",
+      "end"
+    ]
+  },
+  "Import named bindings": {
+    "prefix": "import",
+    "body": [
+      "import { ${1:name} } from \"${2:./module}\""
+    ]
+  },
+  "Export constant": {
+    "prefix": "exportconst",
+    "body": [
+      "export const ${1:MAX} = ${2:64}"
+    ]
+  }
+}

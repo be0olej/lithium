@@ -1,0 +1,11 @@
+[package]
+name = "lithium"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+regex = "1"
+serde = {version="1",features=["derive"]}
+toml = "1"
+mlua = {version="0.11",features=["luau"]}
+serde_json = "1"

@@ -1,0 +1,1 @@
+{"type":"module","private":true,"scripts":{"docs":"node node_modules/vitepress/bin/vitepress.js dev docs","docs:build":"node node_modules/vitepress/bin/vitepress.js build docs"},"devDependencies":{"vitepress":"^1.6.4"}}

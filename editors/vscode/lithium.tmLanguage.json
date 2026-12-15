@@ -1,0 +1,90 @@
+{
+  "scopeName": "source.lithium",
+  "patterns": [
+    {
+      "name": "comment.block.lithium",
+      "begin": "--\\[(=*)\\[",
+      "end": "\\]\\1\\]"
+    },
+    {
+      "name": "comment.line.double-dash.lithium",
+      "match": "--.*$"
+    },
+    {
+      "name": "string.unquoted.multiline.lithium",
+      "begin": "\\[(=*)\\[",
+      "end": "\\]\\1\\]"
+    },
+    {
+      "name": "string.quoted.lithium",
+      "begin": "'",
+      "end": "'",
+      "patterns": [
+        {
+          "name": "constant.character.escape.lithium",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.lithium",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.lithium",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.lithium",
+      "begin": "`",
+      "end": "`",
+      "patterns": [
+        {
+          "name": "constant.character.escape.lithium",
+          "match": "\\\\."
+        },
+        {
+          "name": "meta.interpolation.lithium",
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.lithium",
+      "match": "\\b(?:if|then|else|elseif|for|do|end|while|repeat|until|in|break|continue|return|await|try|import|export|from|as)\\b"
+    },
+    {
+      "name": "storage.type.lithium",
+      "match": "\\b(?:async|function|local|const|type|struct|trait|interface|impl|extension|extend|let)\\b"
+    },
+    {
+      "name": "constant.language.lithium",
+      "match": "\\b(?:nil|true|false)\\b"
+    },
+    {
+      "name": "support.type.lithium",
+      "match": "\\b(?:number|boolean|string|any|unknown|never|thread|buffer)\\b"
+    },
+    {
+      "name": "constant.numeric.lithium",
+      "match": "\\b(?:0[xX][\\da-fA-F_]+|0[bB][01_]+|[\\d_]+(?:\\.[\\d_]+)?(?:[eE][+-]?[\\d_]+)?)\\b"
+    },
+    {
+      "name": "keyword.operator.lithium",
+      "match": "\\?\\?=?|\\?\\.|->|=>|[!+*/%<>=~^#&|?-]|\\b(?:and|or|not)\\b"
+    },
+    {
+      "name": "entity.name.function.lithium",
+      "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()"
+    }
+  ]
+}
