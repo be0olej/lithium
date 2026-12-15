@@ -1,4 +1,4 @@
-# Lithium
+# <img src="docs/public/lithium.png" width="42" alt=""> Lithium
 
 [Read the documentation](https://be0olej.github.io/lithium/)
 

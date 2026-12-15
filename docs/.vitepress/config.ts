@@ -3,7 +3,9 @@ export default defineConfig({
  title: 'Lithium',
  description: 'A Rust compiler for Luau projects',
  base: '/lithium/',
+ head: [['link', { rel: 'icon', type: 'image/png', href: '/lithium/lithium.png' }]],
  themeConfig: {
+ logo: '/lithium.png',
  socialLinks: [{icon:'github',link:'https://github.com/be0olej/lithium'}],
  sidebar: [
  {text:'Start here',link:'/'},
