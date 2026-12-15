@@ -3,6 +3,7 @@
   "icon": "icon.png",
   "displayName": "Lithium for Luau",
   "description": "Lithium language server, syntax highlighting and project builds.",
+  "repository": {"type":"git","url":"https://github.com/be0olej/lithium.git","directory":"editors/vscode"},
   "publisher": "lithium-local",
   "version": "0.3.1",
   "engines": {
@@ -81,9 +82,9 @@
     }
   },
   "scripts": {
-    "compile": "node node_modules/typescript/bin/tsc && node node_modules/esbuild/bin/esbuild src/extension.ts --bundle --platform=node --external:vscode --outfile=dist/extension.js",
+    "compile": "node node_modules/typescript/bin/tsc && node --experimental-strip-types bundle.mts",
     "test": "npm run compile && node --test dist/diagnostics.test.js",
-    "package": "npm run compile && node node_modules/@vscode/vsce/vsce package --no-dependencies --allow-missing-repository --skip-license"
+    "package": "npm run compile && node node_modules/@vscode/vsce/vsce package --no-dependencies --skip-license"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",

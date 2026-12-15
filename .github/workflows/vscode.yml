@@ -1,0 +1,99 @@
+name: Publish VS Code extension
+on:
+  push:
+    branches: [main]
+    paths: ['editors/vscode/**', '.github/workflows/vscode.yml']
+    tags: ['vscode-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vscode-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+      - name: Check release tag against the manifest
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [[ "$GITHUB_REF_NAME" != "vscode-v$version" ]]; then
+            echo "::error::Expected tag vscode-v$version"
+            exit 1
+          fi
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run package -- --out lithium-luau.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lithium-vsix
+          path: editors/vscode/lithium-luau.vsix
+          if-no-files-found: error
+
+  release:
+    needs: package
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lithium-vsix
+      - name: Attach extension to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" lithium-luau.vsix --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" lithium-luau.vsix --verify-tag \
+              --title "Lithium for VS Code ${GITHUB_REF_NAME#vscode-}" \
+              --notes "Install the attached VSIX in VS Code. The Lithium CLI is required separately. https://be0olej.github.io/lithium/editor.html"
+          fi
+
+  marketplace:
+    needs: release
+    if: github.event_name == 'push' && github.ref_type == 'tag' && vars.PUBLISH_VSCODE == 'true'
+    runs-on: ubuntu-latest
+    environment: vscode-marketplace
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: lithium-vsix
+          path: editors/vscode
+      - name: Publish tested VSIX
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [[ -z "$VSCE_PAT" ]]; then
+            echo "::error::Set VSCE_PAT in the vscode-marketplace environment"
+            exit 1
+          fi
+          node node_modules/@vscode/vsce/vsce publish --packagePath lithium-luau.vsix --skip-duplicate

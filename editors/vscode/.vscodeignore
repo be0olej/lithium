@@ -3,3 +3,4 @@ dist/*.test.js
 tsconfig.json
 package-lock.json
 *.vsix
+bundle.mts
