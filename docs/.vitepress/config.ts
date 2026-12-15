@@ -2,8 +2,9 @@ import { defineConfig } from 'vitepress'
 export default defineConfig({
  title: 'Lithium',
  description: 'A Rust compiler for Luau projects',
- base: './',
+ base: '/lithium/',
  themeConfig: {
+ socialLinks: [{icon:'github',link:'https://github.com/be0olej/lithium'}],
  sidebar: [
  {text:'Start here',link:'/'},
  {text:'Safe access',link:'/operators'},

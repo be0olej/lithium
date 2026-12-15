@@ -1,5 +1,7 @@
 # Lithium
 
+[Read the documentation](https://be0olej.github.io/lithium/)
+
 Write .pb files and compile them to strict Luau with Rust. This is an experimental compiler with a native sourcemap generator and a TypeScript VS Code extension.
 
 ## Try the included project
