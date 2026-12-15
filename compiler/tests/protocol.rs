@@ -11,7 +11,7 @@ fn edit_and_navigate() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap();
-    let uri = Url::from_file_path(root.join("src/example.pb"))
+    let uri = Url::from_file_path(root.join("src/example.lithlu"))
         .unwrap()
         .to_string();
     let mut child = Command::new(env!("CARGO_BIN_EXE_lithium"))
@@ -48,7 +48,7 @@ fn edit_and_navigate() {
         read()["result"]["uri"]
             .as_str()
             .unwrap()
-            .ends_with("/inventory.pb")
+            .ends_with("/inventory.lithlu")
     );
     send(json!({"id":3,"method":"shutdown","params":null}));
     assert_eq!(read()["id"], 3);

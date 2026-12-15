@@ -138,13 +138,13 @@ pub(super) fn query(
 fn navigation() {
     let mut root = Node::new("Game", "DataModel");
     let dir = std::env::current_dir().unwrap();
-    let path = dir.join("Bag.pb");
-    root.insert(Path::new("Bag.pb"), &path).unwrap();
+    let path = dir.join("Bag.lithlu");
+    root.insert(Path::new("Bag.lithlu"), &path).unwrap();
     let request = |kind, s: &str| {
         query(
             kind,
             s,
-            "file:///a.pb",
+            "file:///a.lithlu",
             &json!({"line":0,"character":s.encode_utf16().count()}),
             Some(&root),
         )

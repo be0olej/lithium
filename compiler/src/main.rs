@@ -27,7 +27,7 @@ fn collect(dir: &Path, files: &mut Vec<PathBuf>) -> io::Result<()> {
         let kind = e.file_type()?;
         if kind.is_dir() {
             collect(&e.path(), files)?
-        } else if kind.is_file() && e.path().extension().is_some_and(|s| s == "pb") {
+        } else if kind.is_file() && e.path().extension().is_some_and(|s| s == "lithlu") {
             files.push(e.path())
         }
     }
@@ -96,7 +96,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => {
             return Err(
-                "usage: lithium build | check [file.pb] | compile file.pb | sourcemap | lsp".into(),
+                "usage: lithium build | check [file.lithlu] | compile file.lithlu | sourcemap | lsp".into(),
             );
         }
     }

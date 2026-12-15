@@ -77,7 +77,7 @@ pub fn generate<'a>(
         if relative.parent() == Some(Path::new(""))
             && matches!(
                 relative.to_str(),
-                Some("init.pb" | "init.server.pb" | "init.client.pb")
+                Some("init.lithlu" | "init.server.lithlu" | "init.client.lithlu")
             )
         {
             return Err(Error::other(
@@ -91,7 +91,12 @@ pub fn generate<'a>(
 }
 #[test]
 fn nested() {
-    let files = ["src/A/init.pb", "src/A/B.client.pb", "src/C.server.pb"].map(Path::new);
+    let files = [
+        "src/A/init.lithlu",
+        "src/A/B.client.lithlu",
+        "src/C.server.lithlu",
+    ]
+    .map(Path::new);
     let root = generate("Game", "Workspace", Path::new("src"), files).unwrap();
     let nodes = &root.children[0].children;
     assert_eq!(nodes[0].class_name, "ModuleScript");

@@ -12,7 +12,7 @@ Lithium emits a local variable and checks direct reassignments during compilatio
 
 ## Publish a module
 
-In `inventory.pb`, export the public names at file scope. Keep helpers private with `local`.
+In `inventory.lithlu`, export the public names at file scope. Keep helpers private with `local`.
 
 ```lua
 export type Item = { name: string, count: number }

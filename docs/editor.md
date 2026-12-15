@@ -1,6 +1,6 @@
 # VS Code
 
-The local extension highlights `.pb` files, provides snippets, and runs Lithium from the editor. The Rust language server checks unsaved text and provides completion, hover and navigation.
+The local extension highlights `.lithlu` files, provides snippets, and runs Lithium from the editor. The Rust language server checks unsaved text and provides completion, hover and navigation.
 
 ## Install from source
 
@@ -20,7 +20,7 @@ Install the compiler on your PATH or set **Lithium › Executable** in user sett
 ## Check a file
 
 1. Open the trusted project folder containing `lithium.toml`.
-2. Open a `.pb` file. If another extension claims this suffix, click the language name in the status bar and choose **Lithium**.
+2. Open a `.lithlu` file. If another extension claims this suffix, click the language name in the status bar and choose **Lithium**.
 3. Type `asyncdo` and select the snippet. Other prefixes include `asyncfn`, `import` and `exportconst`.
 4. Save the file. Open **View → Problems** to inspect any reported locations.
 
@@ -28,7 +28,7 @@ Install the compiler on your PATH or set **Lithium › Executable** in user sett
 
 Install the matching compiler with `cargo install --path compiler --locked --force` from the repository root. Reload VS Code after upgrading. The extension starts `lithium lsp` over standard input and output for each trusted workspace folder.
 
-Open `src/example.pb` in the example project and try these steps.
+Open `src/example.lithlu` in the example project and try these steps.
 
 1. Type `local bag = script.Parent.` and press Ctrl+Space. Choose **inventory**.
 2. Hover over **inventory** to see its class. Press F12 on the name to open its source file.

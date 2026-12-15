@@ -1,6 +1,6 @@
 # Lithium
 
-Lithium turns `.pb` source into readable Luau. Start with the two modules in `src`. The inventory module caps a stack at 64 items. The example adds three pieces of wood to five and prints **Wood 5 8** when loaded in a compatible host.
+Lithium turns `.lithlu` source into readable Luau. Start with the two modules in `src`. The inventory module caps a stack at 64 items. The example adds three pieces of wood to five and prints **Wood 5 8** when loaded in a compatible host.
 
 ## Install and build
 
@@ -15,7 +15,7 @@ Open `out/example.luau` to inspect the result. The build also writes [sourcemap.
 
 ## Write your first file
 
-Save this as `src/health.pb`.
+Save this as `src/health.lithlu`.
 
 ```lua
 type Player = { health: number? }
@@ -26,7 +26,7 @@ end
 export const startingHealth = health(nil)
 ```
 
-Run `lithium compile src/health.pb` to print Luau. The exported value is 100. Change the argument to `{ health = 0 }` and it becomes 0. Only nil triggers the fallback.
+Run `lithium compile src/health.lithlu` to print Luau. The exported value is 100. Change the argument to `{ health = 0 }` and it becomes 0. Only nil triggers the fallback.
 
 ## What gets checked
 

@@ -20,13 +20,13 @@ export function activate(context: vscode.ExtensionContext) {
     if (live && (command === "lithium" || isAbsolute(command))) {
         for (const folder of folders) {
             const watcher = vscode.workspace.createFileSystemWatcher(
-                new vscode.RelativePattern(folder, "**/{*.pb,lithium.toml}"));
+                new vscode.RelativePattern(folder, "**/{*.lithlu,lithium.toml}"));
             context.subscriptions.push(watcher);
             const client = new LanguageClient("lithium-" + folder.index, "Lithium", {
                 command, args: ["lsp"], options: { cwd: folder.uri.fsPath }
             }, {
                 workspaceFolder: folder,
-                documentSelector: [{language:"lithium", scheme:"file", pattern: folders.length === 1 ? undefined : folder.uri.fsPath.split("\\").join("/") + "/**/*.pb"}],
+                documentSelector: [{language:"lithium", scheme:"file", pattern: folders.length === 1 ? undefined : folder.uri.fsPath.split("\\").join("/") + "/**/*.lithlu"}],
                 synchronize: {fileEvents: watcher},
                 outputChannel: output
             });
